@@ -126,6 +126,9 @@ with st.container(border=True):
             # pas de décor : les valeurs sont écrites sur les barres
             fig.update_yaxes(visible=False, range=[0, 10])
             fig.update_layout(margin={"t": 30, "b": 0}, height=320)
+            # l'annotation sur le point important
+            fig.add_annotation(x=haut["Role"], y=haut["satisfaction"], yshift=32, showarrow=False,
+                               text="le plus satisfait")
             st.plotly_chart(fig, width="stretch")
             st.caption(legende_population(vue1[vue1["Role"].isin(sat_ok["Role"])], qui, 2026))
 
@@ -229,8 +232,11 @@ with droite.container(border=True):
         fig.update_traces(texttemplate="%{x:.0%}", textposition="inside",
                           hovertemplate="%{y}<br>%{fullData.name} : %{x:.0%}<extra></extra>")
         fig.update_xaxes(visible=False)
-        fig.update_layout(barmode="stack", margin={"t": 30, "b": 0}, height=420,
+        fig.update_layout(barmode="stack", margin={"t": 30, "b": 0, "r": 110}, height=420,
                           legend={"orientation": "h", "y": -0.2})
+        # l'annotation sur le point important : le rôle le moins formé
+        fig.add_annotation(x=1, y=moins_forme["Role"], xshift=8, xanchor="left", showarrow=False,
+                           text="le moins formé")
         st.plotly_chart(fig, width="stretch")
         st.caption(legende_population(filtre[filtre["LearnAI"].notna()], qui, 2026))
         st.caption(

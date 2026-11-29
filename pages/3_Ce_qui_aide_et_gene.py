@@ -148,8 +148,12 @@ with st.container(border=True):
                  f"de ce qui {action} le travail")
     leviers["etiquette"] = leviers["part"].map(lambda v: format_nombre(v) + " %")
     couleurs = [ACCENT if i == 0 else GRIS for i in leviers.index]
-    st.plotly_chart(barres(leviers, "part", "levier", "etiquette", couleurs, hauteur=300),
-                    width="stretch")
+    fig = barres(leviers, "part", "levier", "etiquette", couleurs, hauteur=300)
+    # l'annotation sur le point important, avec de la place à droite pour l'écrire
+    fig.update_xaxes(range=[0, leviers["part"].max() * 1.45])
+    fig.add_annotation(x=levier_1["part"], y=levier_1["levier"], xshift=48, xanchor="left",
+                       showarrow=False, text="levier n°1")
+    st.plotly_chart(fig, width="stretch")
     st.caption(legende_population(repondu, qui, 2026))
     st.caption(f"Chaque facteur est rangé dans un levier (détail dans « Méthode et limites »). "
                f"« {HORS_LEVIER} » regroupe « Rien », « Ne sait pas » et « Autre ».")
@@ -161,8 +165,11 @@ with gauche.container(border=True):
     st.subheader(f"Dans le détail : « {premiers[0]} » en tête")
     classement["etiquette"] = classement["part"].map(lambda v: format_nombre(v) + " %")
     couleurs = [ACCENT if r in premiers else GRIS for r in classement["reponse"]]
-    st.plotly_chart(barres(classement, "part", "reponse", "etiquette", couleurs, hauteur=420),
-                    width="stretch")
+    fig = barres(classement, "part", "reponse", "etiquette", couleurs, hauteur=420)
+    fig.update_xaxes(range=[0, classement["part"].max() * 1.6])
+    fig.add_annotation(x=facteurs.iloc[0]["part"], y=facteurs.iloc[0]["reponse"], xshift=48, xanchor="left",
+                       showarrow=False, text="le plus cité")
+    st.plotly_chart(fig, width="stretch")
     st.caption(legende_population(repondu, qui, 2026))
     st.caption("En couleur : les 3 facteurs les plus cités.")
 
@@ -233,6 +240,11 @@ with st.container(border=True):
             mise_en_forme(fig, hauteur=380)
             fig.update_yaxes(autorange=None)
             fig.update_layout(showlegend=True, legend=dict(title=None, orientation="h", y=1.1))
+            # l'annotation sur le point important : le facteur le plus cité en ESN
+            fig.update_xaxes(range=[0, comparaison["part"].max() * 1.5])
+            en_tete = comparaison.loc[comparaison["reponse"] == premier["ESN"], "part"].max()
+            fig.add_annotation(x=en_tete, y=premier["ESN"], xshift=48, xanchor="left",
+                               showarrow=False, text="1er en ESN")
             st.plotly_chart(fig, width="stretch")
             st.caption(legende_population(repondu, qui, 2026) +
                        f" · dont {format_entier(totaux['ESN'])} en ESN et "

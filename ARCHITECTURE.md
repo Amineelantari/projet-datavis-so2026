@@ -30,13 +30,15 @@ Le projet sépare les calculs, réalisés avec pandas dans `analyse/`, et l'affi
 | Préparation commune | `analyse/population.py` | `preparer(df)` |
 | Chargement préparé et mis en cache | `app.py` | `donnees()` |
 | Filtres de zone et de secteur | `app.py` | `st.sidebar.multiselect`, `st.session_state` |
-| Tableau de bord et chiffres clés | `app.py` | `st.metric`, figures Plotly |
+| Calculs du tableau de bord | `analyse/tableau_de_bord.py` | `reponses_satisfaction(df)`, `reponses_stagnation(df)`, `moyenne_par_experience(df, colonne)` |
+| Tableau de bord et chiffres clés | `app.py` | message pour la DRH, `st.metric`, figures Plotly, liens vers les axes |
 | Satisfaction et expérience | `analyse/axe_1.py`, `pages/1_Satisfaction.py` | `satisfaction_par_experience`, `satisfaction_par_secteur`, `satisfaction_globale_par_secteur`, `population_2025`, `comparaison_2025` |
 | Stagnation | `analyse/axe_2.py`, `pages/2_Stagnation.py` | `reponses_stagnation`, `part_stagnation_par_experience`, `causes_stagnation`, `causes_par_secteur` |
 | Difficultés et aides | `analyse/axe_3.py`, `pages/3_Ce_qui_aide_et_gene.py` | `classement_difficultes`, `classement_aides`, `satisfaction_par_difficulte`, `satisfaction_par_aide`, `comparaison_esn`, `parts_par_levier` |
 | Rôle et formation | `analyse/axe_4.py`, `pages/4_Evoluer.py` | `ajouter_role`, `satisfaction_par_role`, `role_par_experience`, `formation_par_role` |
 | Satisfaction selon le mode de travail | `analyse/axe_5.py` | `satisfaction_par_mode(df)` |
 | Satisfaction selon le budget | `analyse/axe_5.py` | `satisfaction_par_budget(df)` |
+| Population 2025 de l'axe 5 | `analyse/axe_5.py` | `population_2025(df_2025)` |
 | Comparaison des modes de travail | `analyse/axe_5.py` | `modes_2025_2026(df_2026, df_2025)` |
 | Filtre de taille d'entreprise et vues de l'axe 5 | `pages/5_Teletravail.py` | Filtre local et affichage Plotly |
 | Légende de population | `analyse/affichage.py` | `legende_population(df, qui, annee)` |

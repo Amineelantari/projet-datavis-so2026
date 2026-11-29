@@ -3,9 +3,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 from analyse.chargement import charger
-from analyse.population import preparer, ajouter_zone, EN_EMPLOI
+from analyse.population import preparer
 from analyse.affichage import GRIS, ACCENT, SEUIL, legende_population
-from analyse.axe_5 import (MODES, BUDGETS, TAILLES, taille_entreprise,
+from analyse.axe_5 import (MODES, BUDGETS, TAILLES, taille_entreprise, population_2025,
     satisfaction_par_mode, satisfaction_par_budget, modes_2025_2026)
 
 st.set_page_config(page_title='Télétravail et organisation', layout='wide')
@@ -18,10 +18,8 @@ def donnees_2026():
 
 @st.cache_data
 def donnees_2025():
-    df = charger(2025)
-    codent = ['I am a developer by profession',
-              'I am not primarily a developer, but I write code sometimes as part of my work/studies']
-    return ajouter_zone(df[df['MainBranch'].isin(codent) & df['Employment'].isin(EN_EMPLOI)].copy()).rename(columns={'RemoteWork': 'WorkSetting'})
+    # population 2025 définie comme en 2026, d'après HARMONISATION.md (analyse/axe_5.py)
+    return population_2025(charger(2025))
 
 secteurs_tous = ['ESN', 'Éditeur de logiciels', 'Autre secteur']
 zones = st.session_state.get('zones', ['France', 'Pays frontaliers'])
@@ -73,9 +71,12 @@ def vue_satisfaction(stats, colonne, traductions, nom, accents=()):
     fig.update_traces(marker_color=couleurs, textposition='outside', cliponaxis=False,
                       hovertemplate='%{y}<br>%{text}<br>%{customdata[0]} répondants<extra></extra>')
     # pas de fond ni de couleur de texte imposés : le graphique suit le thème clair ou sombre
-    fig.update_layout(xaxis=dict(range=[0, 10.8], visible=False), yaxis_title=None, height=300,
+    fig.update_layout(xaxis=dict(range=[0, 12.5], visible=False), yaxis_title=None, height=300,
                       plot_bgcolor='rgba(0,0,0,0)', paper_bgcolor='rgba(0,0,0,0)',
                       margin=dict(l=10, r=40, t=10, b=10))
+    # l'annotation sur le point important : le groupe le plus satisfait
+    fig.add_annotation(x=haut['satisfaction'], y=haut['categorie'], xshift=48, xanchor='left',
+                       showarrow=False, text='le plus satisfait')
     st.plotly_chart(fig, width='stretch')
     notes = pd.to_numeric(df['JobSat'], errors='coerce')
     valides = df[notes.between(0, 10) & df[colonne].map(traductions).isin(visibles['categorie'])]
@@ -118,8 +119,11 @@ with st.container(border=True):
                          labels={'mode': 'Mode de travail', 'part': 'Part (%)', 'annee': 'Année'})
             fig.update_traces(textposition='outside', cliponaxis=False,
                               hovertemplate='%{x}<br>%{fullData.name} : %{text}<br>%{customdata[0]} répondants<extra></extra>')
+            # l'annotation sur le point important : le mode qui a le plus changé
+            haut_mode = visibles.loc[visibles['mode'] == mode, 'part'].max()
+            fig.add_annotation(x=mode, y=haut_mode, yshift=34, showarrow=False, text='plus forte variation')
             fig.update_layout(plot_bgcolor='rgba(0,0,0,0)', paper_bgcolor='rgba(0,0,0,0)', height=340,
-                              yaxis=dict(range=[0, visibles['part'].max() * 1.2], visible=False),
+                              yaxis=dict(range=[0, visibles['part'].max() * 1.3], visible=False),
                               xaxis_title=None, margin=dict(t=30, b=10, l=10, r=10),
                               legend=dict(title=None, orientation='h', y=1.12))
             st.plotly_chart(fig, width='stretch')

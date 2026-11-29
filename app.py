@@ -1,10 +1,10 @@
 """Tableau de bord principal de l'étude Stack Overflow 2026."""
-import pandas as pd
 import plotly.express as px
 import streamlit as st
 
 from analyse.chargement import charger
 from analyse.affichage import GRIS, ACCENT, SEUIL, assez_de_reponses, legende_population
+from analyse.tableau_de_bord import moyenne_par_experience, reponses_satisfaction, reponses_stagnation
 
 st.set_page_config(page_title="Garder ses développeurs", layout="wide")
 st.title("Garder ses développeurs")
@@ -74,11 +74,9 @@ if not assez_de_reponses(df):
     st.info(f"Effectif trop faible : {len(df)} répondants avec ces filtres (il en faut au moins {SEUIL}).")
     st.stop()
 
-# Chaque indicateur utilise uniquement les réponses valides à sa question.
-df["JobSat"] = pd.to_numeric(df["JobSat"], errors="coerce")
-sat = df[df["JobSat"].between(0, 10)].copy()
-stag = df[df["JobSatComplacent"].notna() & df["JobSatComplacent"].astype(str).str.strip().ne("")].copy()
-stag["stagnation"] = stag["JobSatComplacent"].ne("I do not feel complacent")
+# Chaque indicateur utilise uniquement les réponses valides à sa question (analyse/tableau_de_bord.py).
+sat = reponses_satisfaction(df)
+stag = reponses_stagnation(df)
 
 
 def format_nombre(valeur, decimales=1):
@@ -101,14 +99,12 @@ c3.metric("Nombre de répondants", format_entier(len(df)), help="Population apr�
 def figure_experience(source, colonne, pourcentage=False):
     # On ne montre que les tranches comportant au moins 50 réponses valides.
     source = source.dropna(subset=["Tranche_experience"])
-    stats = (source.groupby("Tranche_experience", observed=True, sort=True)[colonne]
-             .agg(valeur="mean", repondants="size").reset_index())
+    stats = moyenne_par_experience(source, colonne)
     stats = stats[stats["repondants"] >= SEUIL].copy()
     if stats.empty:
         st.subheader("Selon l'expérience")
         st.info("Effectif trop faible par tranche d'expérience")
         return
-    maximum = 100 if pourcentage else 10
     stats["valeur"] *= 100 if pourcentage else 1
     suffixe = " %" if pourcentage else " / 10"
     stats["etiquette"] = stats["valeur"].map(lambda v: format_nombre(v, 0 if pourcentage else 1) + suffixe)
@@ -128,8 +124,11 @@ def figure_experience(source, colonne, pourcentage=False):
     fig.update_layout(showlegend=False, plot_bgcolor="rgba(0,0,0,0)",
                       paper_bgcolor="rgba(0,0,0,0)", height=320,
                       margin=dict(t=20, b=10, l=10, r=10),
-                      yaxis=dict(range=[0, maximum * 1.08], visible=False),
+                      yaxis=dict(range=[0, stats["valeur"].max() * 1.3], visible=False),
                       xaxis=dict(showline=False, title="Années d'expérience"))
+    # l'annotation sur le point important
+    fig.add_annotation(x=point["Tranche_experience"], y=point["valeur"], yshift=30, showarrow=False,
+                       text="le plus haut" if pourcentage else "le plus bas")
     st.plotly_chart(fig, width="stretch")
     affichees = source[source["Tranche_experience"].isin(stats["Tranche_experience"])]
     st.caption(legende_population(affichees, qui, 2026))

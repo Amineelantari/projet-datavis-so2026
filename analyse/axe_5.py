@@ -1,6 +1,8 @@
 """Calculs de l'axe 5, sans Streamlit."""
 import pandas as pd
 
+from analyse.population import EN_EMPLOI, ajouter_zone
+
 MODES = {
     "Remote": "Télétravail complet",
     "Hybrid (some remote, leans heavy to in-person)": "Hybride, surtout au bureau",
@@ -11,6 +13,16 @@ MODES = {
 BUDGETS = {"Increased": "Augmenté", "Stayed the same": "Stable",
            "Decreased": "Baissé", "I don't know": "Ne sait pas"}
 TAILLES = ["Moins de 100", "100 à 999", "1 000 et plus"]
+
+# population 2025, d'après HARMONISATION.md : les deux réponses de MainBranch qui correspondent à CodeMain
+CODENT_2025 = ['I am a developer by profession',
+               'I am not primarily a developer, but I write code sometimes as part of my work/studies']
+
+
+def population_2025(df_2025):
+    """La population 2025 définie comme en 2026 ; RemoteWork (2025) devient WorkSetting (2026)."""
+    df = df_2025[df_2025['MainBranch'].isin(CODENT_2025) & df_2025['Employment'].isin(EN_EMPLOI)].copy()
+    return ajouter_zone(df).rename(columns={'RemoteWork': 'WorkSetting'})
 
 
 def taille_entreprise(df):

@@ -162,6 +162,8 @@ with st.container(border=True):
         fig.update_layout(showlegend=False)
         # les barres partent de 0 : un axe coupé grossirait des écarts d'un demi-point
         fig.update_yaxes(**echelle)
+        # l'annotation sur le point important
+        fig.add_annotation(x=plus_basse, y=bas["valeur"], yshift=30, showarrow=False, text="le plus bas")
         st.plotly_chart(mise_en_forme(fig, 340), width="stretch")
         utilises = avec_note[avec_note["Tranche_experience"].isin(visibles["Tranche_experience"])]
         st.caption(legende_population(utilises, qui, 2026))
@@ -212,6 +214,12 @@ with gauche.container(border=True):
         )
         fig.update_traces(hovertemplate="%{fullData.name}<br>" + survol, textfont_size=10)
         fig.update_yaxes(**echelle)
+        # l'annotation sur le point important : la tranche où l'ESN est au plus bas
+        esn = par_secteur[(par_secteur["Secteur"] == "ESN") & par_secteur["valeur"].notna()]
+        if not esn.empty and len(secteurs) > 1:
+            creux = esn.loc[esn["valeur"].idxmin(), "Tranche_experience"]
+            sommet = par_secteur.loc[par_secteur["Tranche_experience"] == creux, "valeur"].max()
+            fig.add_annotation(x=creux, y=sommet, yshift=34, showarrow=False, text="ESN au plus bas")
         st.plotly_chart(mise_en_forme(fig, 420), width="stretch")
         st.caption(legende_population(avec_note, qui, 2026))
         st.caption(f"Groupes de moins de {SEUIL} répondants masqués, souvent en ESN avant 4 ans. "
@@ -253,6 +261,10 @@ with droite.container(border=True):
         )
         fig.update_traces(hovertemplate="%{fullData.name}<br>" + survol, textfont_size=10)
         fig.update_yaxes(**echelle)
+        # l'annotation sur le point important : la tranche qui a le plus baissé
+        if ecarts["baisse"].max() > 0:
+            fig.add_annotation(x=plus_forte, y=ecarts.loc[plus_forte, [2025, 2026]].max(), yshift=34,
+                               showarrow=False, text="plus forte baisse")
         st.plotly_chart(mise_en_forme(fig, 420), width="stretch")
         st.caption(
             legende_population(filtre_2025[filtre_2025["JobSat"].notna()], f"Développeurs en emploi ({texte_zones(zones)})", 2025)

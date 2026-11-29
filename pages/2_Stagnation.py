@@ -248,6 +248,10 @@ with gauche.container(border=True):
             hovertemplate="%{y}<br>%{text}<br>%{customdata[0]} personnes<extra></extra>",
         )
         fig.update_yaxes(categoryorder="array", categoryarray=causes["Cause"].tolist()[::-1])
+        # l'annotation sur le point important, avec de la place à droite pour l'écrire
+        fig.update_xaxes(range=[0, causes["part"].max() * 1.5])
+        fig.add_annotation(x=premiere["part"], y=premiere["Cause"], xshift=40, xanchor="left",
+                           showarrow=False, text="1ʳᵉ cause")
         st.plotly_chart(
             mise_en_forme(fig, hauteur=420), width="stretch",
             alt=f"Causes de stagnation, la première est {DANS_UNE_PHRASE[premiere['Cause']]}",
@@ -301,6 +305,12 @@ with droite.container(border=True):
         ordre_causes = causes["Cause"].tolist() if not causes.empty else a_tracer["Cause"].unique().tolist()
         fig.update_yaxes(categoryorder="array", categoryarray=ordre_causes[::-1])
         mise_en_forme(fig, hauteur=420)
+        # l'annotation sur le point important : la première cause en ESN
+        fig.update_xaxes(range=[0, a_tracer["part"].max() * 1.5])
+        if "ESN" in secteurs_visibles:
+            plus_long = a_tracer.loc[a_tracer["Cause"] == esn["Cause"], "part"].max()
+            fig.add_annotation(x=plus_long, y=esn["Cause"], xshift=40, xanchor="left",
+                               showarrow=False, text="1ʳᵉ cause en ESN")
         # la légende garde l'ordre ESN, éditeurs, autres
         fig.update_layout(legend={"title": None, "orientation": "h", "y": -0.05, "traceorder": "reversed"})
         st.plotly_chart(fig, width="stretch", alt="Causes de stagnation selon le secteur, ESN en couleur")
