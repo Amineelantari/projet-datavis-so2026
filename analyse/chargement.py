@@ -33,8 +33,18 @@ def telecharger(annee):
     return chemin
 
 
+# les seules colonnes utilisées par l'application (2026 et 2025)
+# lire les 200 colonnes du fichier prendrait trop de mémoire sur le serveur en ligne
+COLONNES = [
+    "CodeMain", "MainBranch", "Employment", "Country", "WorkExp", "Industry", "JobSat",
+    "JobSatComplacent", "JobDifficulty", "JobEase", "ICorPM", "LearnAI", "OrgSize",
+    "WorkSetting", "RemoteWork", "TechBudget", "Role",
+]
+
+
 def charger(annee=2026):
     """Renvoie les réponses de l'année demandée, avec une colonne Annee."""
-    donnees = pd.read_csv(telecharger(annee), low_memory=False)
+    # usecols : on ne garde que les colonnes de COLONNES qui existent dans le fichier de l'année
+    donnees = pd.read_csv(telecharger(annee), usecols=lambda c: c in COLONNES, low_memory=False)
     donnees["Annee"] = annee
     return donnees
