@@ -17,6 +17,9 @@ from analyse.axe_4 import (
 from analyse.chargement import charger
 from analyse.population import TRANCHES_EXPERIENCE, preparer
 
+# même largeur que les autres pages ; doit être la première commande Streamlit de la page
+st.set_page_config(page_title="Évoluer : le rôle et la formation", layout="wide")
+
 # valeurs par défaut des filtres communs (si la page est ouverte avant le tableau de bord)
 ZONES_DEFAUT = ["France", "Pays frontaliers"]
 SECTEURS_DEFAUT = ["ESN", "Éditeur de logiciels", "Autre secteur"]
