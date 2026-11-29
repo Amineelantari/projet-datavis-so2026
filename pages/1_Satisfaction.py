@@ -15,6 +15,8 @@ from analyse.axe_1 import (
 from analyse.chargement import charger
 from analyse.population import TRANCHES_EXPERIENCE, preparer
 
+st.set_page_config(page_title="La satisfaction au fil de la carrière", layout="wide")
+
 # valeurs par défaut des filtres communs, si la page est ouverte avant le tableau de bord
 ZONES_DEFAUT = ["France", "Pays frontaliers"]
 SECTEURS_DEFAUT = ["ESN", "Éditeur de logiciels", "Autre secteur"]
@@ -49,15 +51,14 @@ def texte_zones(zones):
 
 
 def mise_en_forme(fig):
-    # désencombrer : fond blanc, pas de grille verticale, pas de titre d'axe inutile
+    # désencombrer : pas de titre de légende, légende au-dessus du graphique
+    # pas de fond ni de grille forcés, pour que le graphique suive le thème clair ou sombre
     fig.update_layout(
-        plot_bgcolor="white",
         margin=dict(t=40, b=10),
         legend_title_text="",
         legend=dict(orientation="h", x=0, y=1.1),
         separators=", ",  # virgule pour les décimales, à la française
     )
-    fig.update_yaxes(showgrid=True, gridcolor="#E5E5E5")
     return fig
 
 
@@ -115,7 +116,7 @@ else:
     fig.update_layout(showlegend=False)
     # les barres partent de 0 : un axe coupé grossirait des écarts d'un demi-point
     fig.update_yaxes(range=[0, 10] if colonne == "moyenne" else [0, 1], tickformat=None if colonne == "moyenne" else ".0%")
-    st.plotly_chart(mise_en_forme(fig), use_container_width=True)
+    st.plotly_chart(mise_en_forme(fig))  # pleine largeur par défaut, avec Streamlit 1.50 comme avec les versions récentes
     st.caption(legende_population(filtre[filtre["JobSat"].notna()], qui, 2026) + f" · tranches de moins de {SEUIL} répondants masquées")
 
 
@@ -139,7 +140,7 @@ else:
         labels={"Tranche_experience": "Années d'expérience", "valeur": indicateur},
     )
     fig.update_yaxes(range=[0, 10] if colonne == "moyenne" else [0, 1], tickformat=None if colonne == "moyenne" else ".0%")
-    st.plotly_chart(mise_en_forme(fig), use_container_width=True)
+    st.plotly_chart(mise_en_forme(fig))  # pleine largeur par défaut, avec Streamlit 1.50 comme avec les versions récentes
     st.caption(
         legende_population(filtre[filtre["JobSat"].notna()], qui, 2026)
         + f" · groupes de moins de {SEUIL} répondants masqués, souvent en ESN avant 4 ans"
@@ -174,7 +175,7 @@ else:
     )
     fig.update_traces(texttemplate="%{y:.1f}", textposition="outside")
     fig.update_yaxes(range=[0, 10])
-    st.plotly_chart(mise_en_forme(fig), use_container_width=True)
+    st.plotly_chart(mise_en_forme(fig))  # pleine largeur par défaut, avec Streamlit 1.50 comme avec les versions récentes
     st.caption(
         legende_population(filtre_2025[filtre_2025["JobSat"].notna()], f"Développeurs en emploi ({texte_zones(zones)})", 2025)
         + " | "
