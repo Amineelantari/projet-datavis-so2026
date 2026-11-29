@@ -77,10 +77,10 @@ Pour avoir les données prêtes : `preparer(charger(2026))`.
 |---|---|---|---|
 | Structure, README, chargement | `README.md`, `analyse/chargement.py` | Amine | fait |
 | Population, partie 1 : qui on garde, zones | `analyse/population.py` | Amine | fait |
-| Population, partie 2 : expérience, secteur, `preparer` | `analyse/population.py`, à la suite | Saad | à faire |
-| Correspondance 2025 / 2026 | `HARMONISATION.md` | Toli | à faire |
-| Légende de population sous chaque figure | `analyse/affichage.py` | Gaetan | à faire |
-| Architecture, puis tableau de bord | `ARCHITECTURE.md`, `app.py` | Paul | à faire |
+| Population, partie 2 : expérience, secteur, `preparer` | `analyse/population.py`, à la suite | Saad | fait |
+| Correspondance 2025 / 2026 | `HARMONISATION.md` | Toli | fait |
+| Légende de population sous chaque figure | `analyse/affichage.py` | Gaetan | fait |
+| Architecture, puis tableau de bord | `ARCHITECTURE.md`, `app.py` | Paul | fait |
 
 ### Ce que chaque fichier du socle doit contenir
 
@@ -139,7 +139,7 @@ Pour chaque axe, il faut au minimum : 2 ou 3 vues, des filtres propres à l'axe,
 ### Axe 2 : le sentiment de stagnation
 
 - **Responsable :** Saad
-- **Branche :** `axe-2` · **Fichiers :** `analyse/axe_2.py`, `pages/2_Stagnation.py`
+- **Branche :** `axe-2_saad` · **Fichiers :** `analyse/axe_2.py`, `pages/2_Stagnation.py`
 - **Question pour la DRH :** qui se sent stagner, à quel moment, et pourquoi ?
 - **Colonne :** `JobSatComplacent` : pas de stagnation, épuisement, incertitude économique, IA, manque d'évolution, autre
 - **Pistes :** part de personnes en stagnation selon l'expérience, causes principales, causes selon le secteur
