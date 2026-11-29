@@ -31,10 +31,10 @@ Le projet sépare les calculs, réalisés avec pandas dans `analyse/`, et l'affi
 | Chargement préparé et mis en cache | `app.py` | `donnees()` |
 | Filtres de zone et de secteur | `app.py` | `st.sidebar.multiselect`, `st.session_state` |
 | Tableau de bord et chiffres clés | `app.py` | `st.metric`, figures Plotly |
-| Satisfaction et expérience | `analyse/axe_1.py`, `pages/1_Satisfaction.py` | Fonctions de calcul de l'axe 1 et affichage |
-| Stagnation | `analyse/axe_2.py`, `pages/2_Stagnation.py` | Fonctions de calcul de l'axe 2 et affichage |
-| Difficultés et aides | `analyse/axe_3.py`, `pages/3_Ce_qui_aide_et_gene.py` | Fonctions de calcul de l'axe 3 et affichage |
-| Rôle et formation | `analyse/axe_4.py`, `pages/4_Evoluer.py` | Fonctions de calcul de l'axe 4 et affichage |
+| Satisfaction et expérience | `analyse/axe_1.py`, `pages/1_Satisfaction.py` | `satisfaction_par_experience`, `satisfaction_par_secteur`, `satisfaction_globale_par_secteur`, `population_2025`, `comparaison_2025` |
+| Stagnation | `analyse/axe_2.py`, `pages/2_Stagnation.py` | `reponses_stagnation`, `part_stagnation_par_experience`, `causes_stagnation`, `causes_par_secteur` |
+| Difficultés et aides | `analyse/axe_3.py`, `pages/3_Ce_qui_aide_et_gene.py` | `classement_difficultes`, `classement_aides`, `satisfaction_par_difficulte`, `satisfaction_par_aide`, `comparaison_esn`, `parts_par_levier` |
+| Rôle et formation | `analyse/axe_4.py`, `pages/4_Evoluer.py` | `ajouter_role`, `satisfaction_par_role`, `role_par_experience`, `formation_par_role` |
 | Satisfaction selon le mode de travail | `analyse/axe_5.py` | `satisfaction_par_mode(df)` |
 | Satisfaction selon le budget | `analyse/axe_5.py` | `satisfaction_par_budget(df)` |
 | Comparaison des modes de travail | `analyse/axe_5.py` | `modes_2025_2026(df_2026, df_2025)` |
@@ -44,7 +44,7 @@ Le projet sépare les calculs, réalisés avec pandas dans `analyse/`, et l'affi
 | Couleurs communes | `analyse/affichage.py` | `GRIS`, `ACCENT`, `ENCRE` |
 | Correspondances entre les années | `HARMONISATION.md` | Règles de comparaison 2025-2026 |
 
-Ce tableau décrit l'architecture cible : les noms des fonctions des axes 1 à 4 seront précisés au fur et à mesure de leur développement.
+Toutes les pages suivent la même structure : le filtre propre à l'axe dans un cadre en haut, avec le rappel des filtres communs ; des chiffres clés ; deux ou trois vues encadrées, chacune avec un titre qui affirme le résultat et la légende de population ; un cadre « À retenir pour la DRH » ; un dépliant « Méthode et limites ». Les graphiques n'imposent ni fond ni couleur de texte, pour suivre le thème clair ou sombre, et s'étirent sur toute la largeur (`width="stretch"`).
 
 ## 3. Le trajet des données
 

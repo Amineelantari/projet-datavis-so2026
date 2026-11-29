@@ -7,8 +7,10 @@ import streamlit as st
 
 from analyse.affichage import ACCENT, GRIS, SEUIL, legende_population
 from analyse.axe_1 import (
+    SEUIL_TRES_SATISFAIT,
     comparaison_2025,
     population_2025,
+    satisfaction_globale_par_secteur,
     satisfaction_par_experience,
     satisfaction_par_secteur,
 )
@@ -20,6 +22,13 @@ st.set_page_config(page_title="La satisfaction au fil de la carrière", layout="
 # valeurs par défaut des filtres communs, si la page est ouverte avant le tableau de bord
 ZONES_DEFAUT = ["France", "Pays frontaliers"]
 SECTEURS_DEFAUT = ["ESN", "Éditeur de logiciels", "Autre secteur"]
+COULEURS_SECTEURS = {"ESN": ACCENT, "Éditeur de logiciels": "#8C8C8C", "Autre secteur": GRIS}
+# le secteur dans une phrase : « en ESN », « chez les éditeurs de logiciels »...
+DANS_LE_SECTEUR = {
+    "ESN": "en ESN",
+    "Éditeur de logiciels": "chez les éditeurs de logiciels",
+    "Autre secteur": "dans les autres secteurs",
+}
 
 
 @st.cache_data
@@ -50,15 +59,19 @@ def texte_zones(zones):
     return " et ".join(noms) if len(noms) <= 2 else ", ".join(noms[:-1]) + " et " + noms[-1]
 
 
-def mise_en_forme(fig):
-    # désencombrer : pas de titre de légende, légende au-dessus du graphique
+def mise_en_forme(fig, hauteur=360):
+    # désencombrer : pas de titre de légende, légende au-dessus du graphique,
+    # valeurs écrites au bout des barres, nombre de répondants au survol
     # pas de fond ni de grille forcés, pour que le graphique suive le thème clair ou sombre
     fig.update_layout(
         margin=dict(t=40, b=10),
         legend_title_text="",
-        legend=dict(orientation="h", x=0, y=1.1),
+        legend=dict(orientation="h", x=0, y=1.12),
         separators=", ",  # virgule pour les décimales, à la française
+        height=hauteur,
     )
+    fig.update_traces(textposition="outside", cliponaxis=False)
+    fig.update_yaxes(title=None)
     return fig
 
 
@@ -67,126 +80,217 @@ zones = st.session_state.get("zones", ZONES_DEFAUT)
 secteurs = st.session_state.get("secteurs", SECTEURS_DEFAUT)
 
 st.title("La satisfaction au fil de la carrière")
-st.caption(f"Filtres du tableau de bord : {texte_zones(zones) or 'aucune zone'} · {', '.join(secteurs) or 'aucun secteur'}")
+st.write("À quel moment de la carrière la satisfaction des développeurs baisse-t-elle ?")
+
+# Le filtre propre à l'axe : l'indicateur affiché
+with st.container(border=True):
+    indicateur = st.segmented_control(
+        "Indicateur",
+        ["Satisfaction moyenne sur 10", f"Part de très satisfaits ({SEUIL_TRES_SATISFAIT} ou plus)"],
+        default="Satisfaction moyenne sur 10",
+        required=True,
+        key="axe1_indicateur",
+    )
+    st.caption(
+        f"Filtres communs, à changer sur le tableau de bord · Zones : {', '.join(zones) or 'aucune'} · "
+        f"Secteurs : {', '.join(secteurs) or 'aucun'}"
+    )
 
 if not zones or not secteurs:
     st.info("Choisissez au moins une zone et un secteur sur le tableau de bord.")
     st.stop()
 
-# Le filtre propre à l'axe : l'indicateur affiché
-indicateur = st.radio(
-    "Indicateur",
-    ["Satisfaction moyenne sur 10", "Part de très satisfaits (8 ou plus)"],
-    horizontal=True,
-    key="axe1_indicateur",
-)
 colonne = "moyenne" if indicateur.startswith("Satisfaction") else "part_tres_satisfaits"
 formater = virgule if colonne == "moyenne" else pourcent
+suffixe = " / 10" if colonne == "moyenne" else ""
+echelle = dict(range=[0, 10.5]) if colonne == "moyenne" else dict(range=[0, 1.05], tickformat=".0%")
+survol = "%{x} ans<br>%{text}<br>%{customdata[0]} répondants<extra></extra>"
 
 df = donnees_2026()
 filtre = df[df["Zone"].isin(zones) & df["Secteur"].isin(secteurs)]
+avec_note = filtre[filtre["JobSat"].notna()]
 qui = f"Développeurs en emploi ({texte_zones(zones)}) ayant donné leur satisfaction"
+
+if len(avec_note) < SEUIL:
+    st.info(f"Effectif trop faible : {len(avec_note)} répondants avec ces filtres (il en faut au moins {SEUIL}).")
+    st.stop()
+
+# Les calculs (analyse/axe_1.py)
+par_experience = satisfaction_par_experience(filtre)
+par_experience["valeur"] = par_experience[colonne].where(par_experience["repondants"] >= SEUIL)
+visibles = par_experience.dropna(subset=["valeur"])
+
+# Chiffres clés
+ensemble = avec_note["JobSat"]
+st.badge(f"{len(avec_note):,} répondants".replace(",", " "), icon=":material/group:", color="gray")
+c1, c2, c3 = st.columns(3)
+c1.metric("Satisfaction moyenne", virgule(ensemble.mean()) + " / 10", border=True,
+          help="Note de 0 à 10 donnée à son emploi actuel (JobSat)")
+c2.metric(f"Très satisfaits ({SEUIL_TRES_SATISFAIT} ou plus)", pourcent((ensemble >= SEUIL_TRES_SATISFAIT).mean()),
+          border=True)
+if len(visibles) >= 2:
+    bas = visibles.loc[visibles["valeur"].idxmin()]
+    haut = visibles.loc[visibles["valeur"].idxmax()]
+    c3.metric(f"Au plus bas : {bas['Tranche_experience']} ans", formater(bas["valeur"]) + suffixe, border=True,
+              help=f"Au plus haut : {haut['Tranche_experience']} ans, {formater(haut['valeur'])}{suffixe}")
+else:
+    c3.metric("Au plus bas", "—", border=True, help="Effectif trop faible par tranche d'expérience")
 
 
 # Vue 1 : la satisfaction selon l'expérience
-par_experience = satisfaction_par_experience(filtre)
-assez = par_experience["repondants"] >= SEUIL
-par_experience["valeur"] = par_experience[colonne].where(assez)
+with st.container(border=True):
+    if len(visibles) < 2:
+        st.subheader("La satisfaction selon l'expérience")
+        st.info("Effectif trop faible pour comparer les tranches d'expérience avec ces filtres.")
+    else:
+        plus_basse = bas["Tranche_experience"]
+        st.subheader(f"La satisfaction est au plus bas vers {plus_basse} ans d'expérience")
+        par_experience["couleur"] = ["Plus basse" if t == plus_basse else "Autres" for t in par_experience["Tranche_experience"]]
+        par_experience["texte"] = [formater(v) if v == v else "" for v in par_experience["valeur"]]
+        fig = px.bar(
+            par_experience,
+            x="Tranche_experience",
+            y="valeur",
+            text="texte",
+            color="couleur",
+            custom_data=["repondants"],
+            color_discrete_map={"Plus basse": ACCENT, "Autres": GRIS},
+            category_orders={"Tranche_experience": TRANCHES_EXPERIENCE},
+            labels={"Tranche_experience": "Années d'expérience", "valeur": indicateur},
+        )
+        fig.update_traces(hovertemplate=survol)
+        fig.update_layout(showlegend=False)
+        # les barres partent de 0 : un axe coupé grossirait des écarts d'un demi-point
+        fig.update_yaxes(**echelle)
+        st.plotly_chart(mise_en_forme(fig, 340), width="stretch")
+        utilises = avec_note[avec_note["Tranche_experience"].isin(visibles["Tranche_experience"])]
+        st.caption(legende_population(utilises, qui, 2026))
+        masquees = par_experience.loc[par_experience["valeur"].isna(), "Tranche_experience"].tolist()
+        st.caption(
+            f"En couleur : la tranche la plus basse. Écart entre la plus haute et la plus basse : "
+            f"{formater(haut['valeur'] - bas['valeur'])}{' point' if colonne == 'moyenne' else ''}."
+            + (f" Moins de {SEUIL} répondants, non affiché : {', '.join(masquees)} ans." if masquees else "")
+        )
 
-if par_experience["valeur"].notna().sum() < 2:
-    st.info("Effectif trop faible pour comparer les tranches d'expérience avec ces filtres.")
-else:
-    # la tranche la plus basse en ACCENT, le reste en GRIS
-    plus_basse = par_experience.loc[par_experience["valeur"].idxmin(), "Tranche_experience"]
-    par_experience["couleur"] = ["Plus basse" if t == plus_basse else "Autres" for t in par_experience["Tranche_experience"]]
-    par_experience["texte"] = [formater(v) if v == v else "trop peu" for v in par_experience["valeur"]]
 
-    st.subheader(f"La satisfaction est au plus bas vers {plus_basse} ans d'expérience")
-    fig = px.bar(
-        par_experience,
-        x="Tranche_experience",
-        y="valeur",
-        text="texte",
-        color="couleur",
-        color_discrete_map={"Plus basse": ACCENT, "Autres": GRIS},
-        category_orders={"Tranche_experience": TRANCHES_EXPERIENCE},
-        labels={"Tranche_experience": "Années d'expérience", "valeur": indicateur},
+# Vues 2 et 3, côte à côte : les secteurs et la comparaison avec 2025
+gauche, droite = st.columns(2)
+
+with gauche.container(border=True):
+    par_secteur = satisfaction_par_secteur(filtre)
+    par_secteur = par_secteur[par_secteur["Secteur"].isin(secteurs)].copy()
+    par_secteur["valeur"] = par_secteur[colonne].where(par_secteur["repondants"] >= SEUIL)
+    globale = satisfaction_globale_par_secteur(filtre)
+    globale = globale[globale["Secteur"].isin(secteurs) & (globale["repondants"] >= SEUIL)]
+
+    if par_secteur["valeur"].notna().sum() == 0:
+        st.subheader("La satisfaction selon le secteur")
+        st.info("Effectif trop faible pour comparer les secteurs avec ces filtres.")
+    else:
+        if len(globale) >= 2:
+            s_bas = globale.loc[globale[colonne].idxmin()]
+            s_haut = globale.loc[globale[colonne].idxmax()]
+            st.subheader(
+                f"La satisfaction est la plus basse {DANS_LE_SECTEUR[s_bas['Secteur']]} : "
+                f"{formater(s_bas[colonne])}{suffixe}, contre {formater(s_haut[colonne])} "
+                f"{DANS_LE_SECTEUR[s_haut['Secteur']]}"
+            )
+        else:
+            st.subheader("La satisfaction selon le secteur")
+        par_secteur["texte"] = [formater(v) if v == v else "" for v in par_secteur["valeur"]]
+        fig = px.bar(
+            par_secteur,
+            x="Tranche_experience",
+            y="valeur",
+            color="Secteur",
+            barmode="group",
+            text="texte",
+            custom_data=["repondants"],
+            color_discrete_map=COULEURS_SECTEURS,
+            category_orders={"Tranche_experience": TRANCHES_EXPERIENCE, "Secteur": SECTEURS_DEFAUT},
+            labels={"Tranche_experience": "Années d'expérience", "valeur": indicateur},
+        )
+        fig.update_traces(hovertemplate="%{fullData.name}<br>" + survol, textfont_size=10)
+        fig.update_yaxes(**echelle)
+        st.plotly_chart(mise_en_forme(fig, 420), width="stretch")
+        st.caption(legende_population(avec_note, qui, 2026))
+        st.caption(f"Groupes de moins de {SEUIL} répondants masqués, souvent en ESN avant 4 ans. "
+                   "Titre calculé tous âges confondus.")
+
+with droite.container(border=True):
+    # comparaison avec 2025, tous secteurs : la catégorie ESN n'existe pas en 2025
+    d2025 = donnees_2025()
+    filtre_2025 = d2025[d2025["Zone"].isin(zones)]
+    filtre_2026_tous = df[df["Zone"].isin(zones)]
+    comparaison = comparaison_2025(filtre_2026_tous, filtre_2025)
+    comparaison = comparaison[comparaison["repondants"] >= SEUIL].copy()
+    ecarts = comparaison.pivot(index="Tranche_experience", columns="Annee", values=colonne).dropna()
+
+    if ecarts.empty or len(ecarts.columns) < 2:
+        st.subheader("Comparaison avec 2025")
+        st.info("Effectif trop faible pour comparer 2025 et 2026 avec ces filtres.")
+    else:
+        ecarts["baisse"] = ecarts[2025] - ecarts[2026]
+        plus_forte = ecarts["baisse"].idxmax()
+        if ecarts["baisse"].max() > 0:
+            st.subheader(f"Par rapport à 2025, c'est vers {plus_forte} ans que la satisfaction a le plus baissé")
+        else:
+            st.subheader("Par rapport à 2025, la satisfaction n'a baissé dans aucune tranche")
+        comparaison = comparaison[comparaison["Tranche_experience"].isin(ecarts.index)]
+        comparaison["Année"] = comparaison["Annee"].astype(str)
+        comparaison["texte"] = comparaison[colonne].map(formater)
+        fig = px.bar(
+            comparaison,
+            x="Tranche_experience",
+            y=colonne,
+            color="Année",
+            barmode="group",
+            text="texte",
+            custom_data=["repondants"],
+            color_discrete_map={"2025": GRIS, "2026": ACCENT},
+            category_orders={"Tranche_experience": TRANCHES_EXPERIENCE, "Année": ["2025", "2026"]},
+            labels={"Tranche_experience": "Années d'expérience", colonne: indicateur},
+        )
+        fig.update_traces(hovertemplate="%{fullData.name}<br>" + survol, textfont_size=10)
+        fig.update_yaxes(**echelle)
+        st.plotly_chart(mise_en_forme(fig, 420), width="stretch")
+        st.caption(
+            legende_population(filtre_2025[filtre_2025["JobSat"].notna()], f"Développeurs en emploi ({texte_zones(zones)})", 2025)
+            + " | "
+            + legende_population(filtre_2026_tous[filtre_2026_tous["JobSat"].notna()], "Même population", 2026)
+        )
+        st.caption("Tous secteurs : la catégorie ESN n'existe pas en 2025.")
+
+
+# Ce que la DRH doit retenir, calculé sur la sélection
+with st.container(border=True):
+    st.markdown("#### :material/lightbulb: À retenir pour la DRH")
+    lignes = []
+    if len(visibles) >= 2:
+        lignes.append(
+            f"- **La satisfaction est au plus bas vers {bas['Tranche_experience']} ans d'expérience** "
+            f"({formater(bas['valeur'])}{suffixe}) et la plus haute chez les {haut['Tranche_experience']} ans "
+            f"({formater(haut['valeur'])}{suffixe})."
+        )
+    moyennes = par_experience.loc[par_experience["repondants"] >= SEUIL, "moyenne"]
+    if len(moyennes) >= 2 and moyennes.max() - moyennes.min() < 1:
+        lignes.append(
+            f"- **Les écarts restent modestes** ({virgule(moyennes.max() - moyennes.min())} point sur 10 au plus) : "
+            "la satisfaction seule ne dit pas où agir. Le sentiment de stagnation (axe 2) et ce qui gêne "
+            "au travail (axe 3) sont plus parlants."
+        )
+    lignes.append("- C'est un signal qui précède souvent un départ, pas une mesure des départs.")
+    st.markdown("\n".join(lignes))
+
+# Méthode et limites
+with st.expander("Méthode et limites"):
+    st.markdown(
+        f"- **Question :** `JobSat`, la satisfaction dans son emploi actuel, de 0 à 10. "
+        f"« Très satisfait » : une note de {SEUIL_TRES_SATISFAIT} ou plus.\n"
+        f"- **Seuil :** aucun chiffre n'est affiché pour un groupe de moins de {SEUIL} répondants.\n"
+        "- **2025 :** population définie d'après `HARMONISATION.md` (MainBranch en 2025, CodeMain en 2026), "
+        "la correspondance n'est pas parfaite. Comparaison tous secteurs, car la catégorie ESN n'existe pas en 2025.\n"
+        "- **Limites :** les répondants sont des volontaires, non représentatifs de tous les développeurs. "
+        "On compare des personnes différentes à chaque tranche, pas le parcours d'une même personne. "
+        "L'enquête ne mesure pas les départs."
     )
-    fig.update_traces(textposition="outside")
-    fig.update_layout(showlegend=False)
-    # les barres partent de 0 : un axe coupé grossirait des écarts d'un demi-point
-    fig.update_yaxes(range=[0, 10] if colonne == "moyenne" else [0, 1], tickformat=None if colonne == "moyenne" else ".0%")
-    st.plotly_chart(mise_en_forme(fig))  # pleine largeur par défaut, avec Streamlit 1.50 comme avec les versions récentes
-    st.caption(legende_population(filtre[filtre["JobSat"].notna()], qui, 2026) + f" · tranches de moins de {SEUIL} répondants masquées")
-
-
-# Vue 2 : ESN, éditeurs et autres secteurs
-par_secteur = satisfaction_par_secteur(filtre)
-par_secteur = par_secteur[par_secteur["Secteur"].isin(secteurs)]
-par_secteur["valeur"] = par_secteur[colonne].where(par_secteur["repondants"] >= SEUIL)
-
-st.subheader("Les ESN suivent-elles la même courbe que les autres secteurs ?")
-if par_secteur["valeur"].notna().sum() == 0:
-    st.info("Effectif trop faible pour comparer les secteurs avec ces filtres.")
-else:
-    fig = px.bar(
-        par_secteur,
-        x="Tranche_experience",
-        y="valeur",
-        color="Secteur",
-        barmode="group",
-        color_discrete_map={"ESN": ACCENT, "Éditeur de logiciels": "#8C8C8C", "Autre secteur": GRIS},
-        category_orders={"Tranche_experience": TRANCHES_EXPERIENCE},
-        labels={"Tranche_experience": "Années d'expérience", "valeur": indicateur},
-    )
-    fig.update_yaxes(range=[0, 10] if colonne == "moyenne" else [0, 1], tickformat=None if colonne == "moyenne" else ".0%")
-    st.plotly_chart(mise_en_forme(fig))  # pleine largeur par défaut, avec Streamlit 1.50 comme avec les versions récentes
-    st.caption(
-        legende_population(filtre[filtre["JobSat"].notna()], qui, 2026)
-        + f" · groupes de moins de {SEUIL} répondants masqués, souvent en ESN avant 4 ans"
-    )
-
-
-# Vue 3 : comparaison avec 2025, tous secteurs (la catégorie ESN n'existe pas en 2025)
-d2025 = donnees_2025()
-filtre_2025 = d2025[d2025["Zone"].isin(zones)]
-filtre_2026_tous = df[df["Zone"].isin(zones)]
-comparaison = comparaison_2025(filtre_2026_tous, filtre_2025)
-comparaison = comparaison[comparaison["repondants"] >= SEUIL]
-
-if comparaison["Annee"].nunique() < 2:
-    st.info("Effectif trop faible pour comparer 2025 et 2026 avec ces filtres.")
-else:
-    ecarts = comparaison.pivot(index="Tranche_experience", columns="Annee", values="moyenne").dropna()
-    ecarts["baisse"] = ecarts[2025] - ecarts[2026]
-    plus_forte = ecarts["baisse"].idxmax()
-
-    st.subheader(f"Par rapport à 2025, c'est vers {plus_forte} ans que la satisfaction a le plus baissé")
-    comparaison["Année"] = comparaison["Annee"].astype(str)
-    fig = px.bar(
-        comparaison,
-        x="Tranche_experience",
-        y="moyenne",
-        color="Année",
-        barmode="group",
-        color_discrete_map={"2025": GRIS, "2026": ACCENT},
-        category_orders={"Tranche_experience": TRANCHES_EXPERIENCE},
-        labels={"Tranche_experience": "Années d'expérience", "moyenne": "Satisfaction moyenne sur 10"},
-    )
-    fig.update_traces(texttemplate="%{y:.1f}", textposition="outside")
-    fig.update_yaxes(range=[0, 10])
-    st.plotly_chart(mise_en_forme(fig))  # pleine largeur par défaut, avec Streamlit 1.50 comme avec les versions récentes
-    st.caption(
-        legende_population(filtre_2025[filtre_2025["JobSat"].notna()], f"Développeurs en emploi ({texte_zones(zones)})", 2025)
-        + " | "
-        + legende_population(filtre_2026_tous[filtre_2026_tous["JobSat"].notna()], "Même population", 2026)
-    )
-    st.caption(
-        "Comparaison tous secteurs : la catégorie ESN n'existe pas en 2025. "
-        "La population 2025 est définie d'après HARMONISATION.md, la correspondance n'est pas parfaite."
-    )
-
-st.info(
-    "À retenir : l'enquête ne mesure pas les départs. Elle montre à quel moment de la carrière "
-    "la satisfaction est la plus basse, un signal qui précède souvent un départ."
-)

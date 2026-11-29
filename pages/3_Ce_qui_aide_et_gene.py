@@ -93,6 +93,10 @@ if len(tranches) < len(TRANCHES_EXPERIENCE):
     df = df[df["Tranche_experience"].isin(tranches)]
     qui += f" · Expérience : {', '.join(tranches)} ans"
 
+if not zones or not secteurs:
+    st.info("Choisissez au moins une zone et un secteur sur le tableau de bord.")
+    st.stop()
+
 # seuls ceux qui ont répondu à la question de l'axe comptent
 repondu = df[df[colonne].notna()]
 if not assez_de_reponses(repondu):
@@ -144,7 +148,7 @@ with st.container(border=True):
                  f"de ce qui {action} le travail")
     leviers["etiquette"] = leviers["part"].map(lambda v: format_nombre(v) + " %")
     couleurs = [ACCENT if i == 0 else GRIS for i in leviers.index]
-    st.plotly_chart(barres(leviers, "part", "levier", "etiquette", couleurs, hauteur=260),
+    st.plotly_chart(barres(leviers, "part", "levier", "etiquette", couleurs, hauteur=300),
                     width="stretch")
     st.caption(legende_population(repondu, qui, 2026))
     st.caption(f"Chaque facteur est rangé dans un levier (détail dans « Méthode et limites »). "
@@ -205,7 +209,14 @@ with st.container(border=True):
         else:
             premier = {g: t[~t["reponse"].isin(REPONSES_NEUTRES)].iloc[0]["reponse"]
                        for g, t in comparaison.groupby("groupe")}
-            if premier["ESN"] == premier["Autres secteurs"]:
+            # les deux premiers facteurs de chaque groupe : un ou deux points d'écart entre
+            # le 1er et le 2e sont dans la marge d'erreur, on les cite donc ensemble
+            deux = {g: t[~t["reponse"].isin(REPONSES_NEUTRES)]["reponse"].head(2).tolist()
+                    for g, t in comparaison.groupby("groupe")}
+            if len(deux["ESN"]) == 2 and set(deux["ESN"]) == set(deux["Autres secteurs"]):
+                a, b = deux["Autres secteurs"]
+                st.subheader(f"En ESN comme ailleurs, « {a} » et « {b} » arrivent en tête")
+            elif premier["ESN"] == premier["Autres secteurs"]:
                 st.subheader(f"En ESN comme ailleurs, « {premier['ESN']} » arrive en tête")
             else:
                 st.subheader(f"En ESN, « {premier['ESN']} » arrive en tête, "
@@ -235,7 +246,8 @@ with st.container(border=True):
     st.markdown("#### :material/lightbulb: À retenir pour la DRH")
     st.markdown(
         "- En France et dans les pays frontaliers, **ce qui gêne le plus, c'est l'organisation des missions** "
-        "(priorités floues, organisation inefficace) : près de la moitié des réponses, bien plus que les outils.\n"
+        "(priorités floues, organisation inefficace) : un tiers des réponses (34 %), bien plus que les outils (11 %). "
+        "Les changements dans la direction en ajoutent 12 %.\n"
         "- **Ceux qui manquent de soutien sont les moins satisfaits**, alors que ce qui aide le plus vient "
         "des bons outils et du soutien de l'équipe.\n"
         "- Piste d'action : **clarifier les priorités des missions et accompagner les développeurs** "
@@ -247,7 +259,8 @@ with st.expander("Méthode et limites"):
     st.markdown(
         "- **Questions :** `JobDifficulty` (ce qui a le plus compliqué le travail) et `JobEase` "
         "(ce qui l'a le plus facilité), un seul choix par personne, sur les 6 derniers mois.\n"
-        "- **Leviers :** organisation des missions = priorités, organisation, changements dans la direction ; "
+        "- **Leviers :** organisation des missions = priorités, organisation ; direction et réorganisations = "
+        "changements dans la direction, à part pour ne pas gonfler l'organisation des missions ; "
         "charge de travail = temps et moyens ; accompagnement et formation = soutien et documentation ; "
         "outils = outils adaptés et fiables. Le télétravail n'est pas dans ces questions (voir l'axe 5).\n"
         "- **Seuil :** aucun chiffre n'est affiché pour un groupe de moins de 50 répondants.\n"

@@ -51,7 +51,8 @@ LEVIERS = {
     # ce qui gêne
     "Priorités floues": "Organisation des missions",
     "Organisation inefficace": "Organisation des missions",
-    "Changements dans la direction": "Organisation des missions",
+    # les changements de direction forment un levier à part : sinon ils gonflent l'organisation des missions
+    "Changements dans la direction": "Direction et réorganisations",
     "Manque de temps ou de moyens": "Charge de travail",
     "Documentation insuffisante": "Accompagnement et formation",
     "Manque de soutien": "Accompagnement et formation",

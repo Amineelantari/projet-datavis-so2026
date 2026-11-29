@@ -57,14 +57,33 @@ def population_2025(df_2025):
 
 
 def comparaison_2025(df_2026, df_2025):
-    # satisfaction moyenne par tranche d'expérience, pour 2025 et 2026
+    # satisfaction moyenne et part de très satisfaits par tranche d'expérience, pour 2025 et 2026
     # les deux tableaux doivent déjà être filtrés sur les mêmes zones
     # pas de filtre par secteur : la catégorie ESN n'existe pas en 2025 (HARMONISATION.md)
     deux_annees = pd.concat([df_2025, df_2026])
     notes = deux_annees[deux_annees["JobSat"].notna()]
     tableau = (
         notes.groupby(["Tranche_experience", "Annee"], observed=False)["JobSat"]
-        .agg(moyenne="mean", repondants="size")
+        .agg(
+            moyenne="mean",
+            part_tres_satisfaits=lambda s: (s >= SEUIL_TRES_SATISFAIT).mean(),
+            repondants="size",
+        )
+        .reset_index()
+    )
+    return tableau
+
+
+def satisfaction_globale_par_secteur(df):
+    # toutes tranches confondues : la satisfaction de chaque secteur, pour le titre de la vue 2
+    notes = df[df["JobSat"].notna()]
+    tableau = (
+        notes.groupby("Secteur", observed=False)["JobSat"]
+        .agg(
+            moyenne="mean",
+            part_tres_satisfaits=lambda s: (s >= SEUIL_TRES_SATISFAIT).mean(),
+            repondants="size",
+        )
         .reset_index()
     )
     return tableau
